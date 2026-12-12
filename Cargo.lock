@@ -705,18 +705,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "evofox_ronin_rgb"
-version = "0.1.0"
-dependencies = [
- "cpal",
- "earshot",
- "eframe",
- "hidapi",
- "nnnoiseless",
- "rustfft",
-]
-
-[[package]]
 name = "fax"
 version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1162,6 +1150,18 @@ dependencies = [
  "cfg-if",
  "futures-util",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "keys_studio"
+version = "0.1.0"
+dependencies = [
+ "cpal",
+ "earshot",
+ "eframe",
+ "hidapi",
+ "nnnoiseless",
+ "rustfft",
 ]
 
 [[package]]

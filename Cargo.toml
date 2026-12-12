@@ -1,8 +1,8 @@
 [package]
-name = "evofox_ronin_rgb"
+name = "keys_studio"
 version = "0.1.0"
 edition = "2024"
-description = "Keys Studio — Real-time interactive RGB & keyboard backlight controller (EVision V2 320F:5055, Linux sysfs/HID, Screen Preview)"
+description = "Keys Studio — Universal real-time RGB & keyboard backlight studio for HID RGB and Linux platform keyboards"
 
 [dependencies]
 cpal = "0.18"

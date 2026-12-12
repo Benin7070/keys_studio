@@ -1,4 +1,4 @@
-//! Design tokens and global egui style for RGB Studio. egui 0.38.
+//! Design tokens and global egui style for Keys Studio. egui 0.38.
 use eframe::egui::{self, Color32, CornerRadius, FontFamily, FontId, Stroke, TextStyle, Theme, vec2};
 
 const fn rgb(hex: u32) -> Color32 {
@@ -47,7 +47,7 @@ pub const KNOB_RING: Color32 = rgb(0x485060);
 
 pub const STATIC_PRESETS: [(&str, [u8; 3]); 6] = [
     ("Cyan", [0, 212, 255]),
-    ("EvoFox Orange", [255, 96, 0]),
+    ("Solar Orange", [255, 96, 0]),
     ("Magenta", [255, 50, 175]),
     ("Emerald", [30, 235, 130]),
     ("Violet", [155, 90, 255]),

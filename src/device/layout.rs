@@ -41,7 +41,7 @@ pub struct HardwareLayoutSpec {
 impl HardwareLayoutSpec {
     pub fn from_preset(preset: LayoutPreset) -> Self {
         match preset {
-            LayoutPreset::Ronin75 => Self {
+            LayoutPreset::Compact75Knob => Self {
                 has_f_row: true,
                 compact_f_row: false,
                 nav_cluster: NavCluster::RightColumn,
@@ -145,7 +145,7 @@ impl HardwareLayoutSpec {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LayoutPreset {
-    Ronin75,
+    Compact75Knob,
     Compact60,
     Compact65,
     Compact75,
@@ -156,7 +156,7 @@ pub enum LayoutPreset {
 
 impl LayoutPreset {
     pub const ALL: [Self; 7] = [
-        Self::Ronin75,
+        Self::Compact75Knob,
         Self::Compact60,
         Self::Compact65,
         Self::Compact75,
@@ -167,7 +167,7 @@ impl LayoutPreset {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Ronin75 => "75% + Knob (Ronin)",
+            Self::Compact75Knob => "75% + Knob",
             Self::Compact60 => "60% Compact",
             Self::Compact65 => "65% + Arrows",
             Self::Compact75 => "75% Exploded",
@@ -239,11 +239,19 @@ pub struct KeyboardLayout {
     pub keys: Vec<KeyDef>,
 }
 
-pub fn default_ronin_layout() -> Arc<KeyboardLayout> {
+pub fn default_keyboard_layout() -> Arc<KeyboardLayout> {
+    synthesize_layout(
+        HardwareLayoutSpec::from_preset(LayoutPreset::Tkl80),
+        "Standard TKL 80%".to_string(),
+        "Default universal keyboard canvas (awaiting device scan)".to_string(),
+    )
+}
+
+pub fn evision_75_layout() -> Arc<KeyboardLayout> {
     Arc::new(KeyboardLayout {
-        name: "EvoFox Ronin Wired 75%".to_string(),
-        spec: HardwareLayoutSpec::from_preset(LayoutPreset::Ronin75),
-        detection_reason: "Matched EvoFox Ronin 320F:5055 EVision V2 LED matrix (79 keys + knob)"
+        name: "EVision V2 75% RGB".to_string(),
+        spec: HardwareLayoutSpec::from_preset(LayoutPreset::Compact75Knob),
+        detection_reason: "Matched EVision V2 (320F:5055) 75% LED matrix (79 keys + knob)"
             .to_string(),
         width_u: 16.20,
         height_u: 6.25,
@@ -253,7 +261,7 @@ pub fn default_ronin_layout() -> Arc<KeyboardLayout> {
             center_u: (15.70, 0.50),
             radius_u: 0.46,
         }),
-        keys: RONIN_KEYS.to_vec(),
+        keys: EVISION_75_KEYS.to_vec(),
     })
 }
 
@@ -265,8 +273,11 @@ pub fn auto_find_and_synthesize_layout(
     probe: &HardwareLayoutProbe,
     hid_map_size: Option<usize>,
 ) -> Arc<KeyboardLayout> {
-    if identity.known_model().is_some_and(|m| m.preset == LayoutPreset::Ronin75) {
-        return default_ronin_layout();
+    if identity
+        .known_model()
+        .is_some_and(|m| m.preset == LayoutPreset::Compact75Knob)
+    {
+        return evision_75_layout();
     }
 
     let combined = format!(
@@ -743,9 +754,9 @@ const fn key_sub(
     }
 }
 
-/// Complete 79-key firmware-mapped layout for the EvoFox Ronin Wired 75% keyboard (USB 320F:5055).
-/// LED indices match OpenRGB's `evisionv2_75_map` (`RONIN_HIVE_RAINY_PID = 0x5055`).
-pub const RONIN_KEYS: [KeyDef; 79] = [
+/// Complete 79-key firmware-mapped layout for 75% + knob EVision V2 keyboards (USB 320F:5055).
+/// LED indices match OpenRGB's `evisionv2_75_map` (`0x5055`).
+pub const EVISION_75_KEYS: [KeyDef; 79] = [
     // Row 0: Function row (14 keys)
     key("Esc", 0.00, 0.00, 1.00, 0),
     key("F1", 1.50, 0.00, 1.00, 8),

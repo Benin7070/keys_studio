@@ -4,7 +4,9 @@ use std::time::{Duration, Instant};
 
 use crate::audio::{AudioAnalyzer, AudioSnapshot};
 use crate::device::platform_led::PlatformBacklightController;
-use crate::device::{DeviceStatus, KeyboardDriver, KeyboardLayout, LayoutSelection, default_ronin_layout};
+use crate::device::{
+    DeviceStatus, KeyboardDriver, KeyboardLayout, LayoutSelection, default_keyboard_layout,
+};
 use crate::effects::{EffectConfig, EffectEngine, Particle};
 
 const FRAME_STEP: Duration = Duration::from_millis(16);
@@ -24,7 +26,7 @@ pub struct RenderSnapshot {
 
 impl Default for RenderSnapshot {
     fn default() -> Self {
-        let layout = default_ronin_layout();
+        let layout = default_keyboard_layout();
         let key_len = layout.keys.len();
         Self {
             layout,

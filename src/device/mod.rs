@@ -7,4 +7,4 @@ pub mod platform_led;
 
 pub use capabilities::CapabilityTags;
 pub use evision_hid::{DeviceStatus, KeyboardDriver, LayoutSelection};
-pub use layout::{KeyboardLayout, LayoutPreset, default_ronin_layout};
+pub use layout::{KeyboardLayout, LayoutPreset, default_keyboard_layout, evision_75_layout};

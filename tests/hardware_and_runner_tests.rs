@@ -1,9 +1,9 @@
 use std::thread;
 use std::time::{Duration, Instant};
 
-use evofox_ronin_rgb::device::evision_hid::verify_hardware_dynamic_roundtrip;
-use evofox_ronin_rgb::effects::{ActiveEffect, EffectConfig};
-use evofox_ronin_rgb::runner::EffectRunner;
+use keys_studio::device::evision_hid::verify_hardware_dynamic_roundtrip;
+use keys_studio::effects::{ActiveEffect, EffectConfig};
+use keys_studio::runner::EffectRunner;
 
 #[test]
 fn background_runner_ticks_effects_without_gui_calls() {
@@ -30,9 +30,9 @@ fn background_runner_ticks_effects_without_gui_calls() {
 }
 
 #[test]
-#[ignore = "requires physical EvoFox Ronin (320F:5055) keyboard connected"]
+#[ignore = "requires physical EVision V2 (320F:5055) RGB keyboard connected"]
 fn hardware_probe_and_dynamic_roundtrip() {
-    verify_hardware_dynamic_roundtrip().expect("EvoFox Ronin dynamic RGB roundtrip failed");
+    verify_hardware_dynamic_roundtrip().expect("EVision V2 dynamic RGB roundtrip failed");
 }
 
 #[cfg(target_os = "linux")]
@@ -45,14 +45,14 @@ fn diagnose_internal_keyboard_blinking_and_listen_hardware() {
 
     use hidapi::HidApi;
 
-    use evofox_ronin_rgb::audio::AudioSnapshot;
-    use evofox_ronin_rgb::device::capabilities::{LightingBackendKind, probe_keyboard_capabilities};
-    use evofox_ronin_rgb::device::keyboard_id::enumerate_keyboards;
-    use evofox_ronin_rgb::device::layout::auto_find_and_synthesize_layout;
-    use evofox_ronin_rgb::device::platform_led::{
+    use keys_studio::audio::AudioSnapshot;
+    use keys_studio::device::capabilities::{LightingBackendKind, probe_keyboard_capabilities};
+    use keys_studio::device::keyboard_id::enumerate_keyboards;
+    use keys_studio::device::layout::auto_find_and_synthesize_layout;
+    use keys_studio::device::platform_led::{
         PlatformBacklightController, average_deck_luminance, has_lit_keys,
     };
-    use evofox_ronin_rgb::effects::EffectEngine;
+    use keys_studio::effects::EffectEngine;
 
     let api = HidApi::new().expect("HidApi init");
     let keyboards = enumerate_keyboards(&api);

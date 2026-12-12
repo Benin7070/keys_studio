@@ -8,7 +8,7 @@ use std::time::Instant;
 
 use crate::audio::{AudioSnapshot, AudioSourceMode, VoiceModelKind};
 use crate::device::capabilities::{CapabilityTags, KeyboardCapabilities};
-use crate::device::layout::{KeyboardLayout, RONIN_KEYS};
+use crate::device::layout::{EVISION_75_KEYS, KeyboardLayout};
 use crate::effects::ambient::AmbientBacklightState;
 use crate::effects::binary_switch::BinarySwitchEffectsState;
 use crate::effects::butterfly::ButterflyState;
@@ -385,7 +385,7 @@ impl EffectEngine {
             binary_switch: BinarySwitchEffectsState::new(),
             magic: MagicState::new(seed),
             particles: Vec::with_capacity(butterfly::MAX_PARTICLES),
-            key_colors: vec![[0, 0, 0]; RONIN_KEYS.len()],
+            key_colors: vec![[0, 0, 0]; EVISION_75_KEYS.len()],
             hardware_leds: [[0, 0, 0]; 128],
         }
     }

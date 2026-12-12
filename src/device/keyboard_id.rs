@@ -6,7 +6,7 @@ use crate::device::hid_desc::HardwareLayoutProbe;
 use crate::device::layout::LayoutPreset;
 
 pub const EVISION_VID: u16 = 0x320F;
-pub const RONIN_PID: u16 = 0x5055;
+pub const EVISION_75_PID: u16 = 0x5055;
 pub const EVISION_USAGE_PAGE: u16 = 0xFF1C;
 pub const EVISION_INTERFACE: i32 = 1;
 
@@ -29,13 +29,13 @@ pub struct KnownKeyboardModel {
 
 const KNOWN_KEYBOARDS: [KnownKeyboardModel; 1] = [KnownKeyboardModel {
     vendor_id: EVISION_VID,
-    product_id: RONIN_PID,
-    brand: "EvoFox",
-    model_name: "Ronin Wired 75%",
+    product_id: EVISION_75_PID,
+    brand: "EVision",
+    model_name: "V2 75% RGB",
     protocol: RgbProtocol::EvisionV2,
     rgb_usage_page: EVISION_USAGE_PAGE,
     rgb_interface: EVISION_INTERFACE,
-    preset: LayoutPreset::Ronin75,
+    preset: LayoutPreset::Compact75Knob,
 }];
 
 /// Persistent hardware identity derived from a keyboard's USB/HID or platform/PS2 descriptors:

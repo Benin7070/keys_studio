@@ -1,8 +1,8 @@
 use eframe::egui::{self, Rect, vec2};
 
-use evofox_ronin_rgb::app::shell::{Metrics, Regions, shell};
-use evofox_ronin_rgb::app::{RgbStudioApp, theme};
-use evofox_ronin_rgb::effects::ActiveEffect;
+use keys_studio::app::shell::{Metrics, Regions, shell};
+use keys_studio::app::{RgbStudioApp, theme};
+use keys_studio::effects::ActiveEffect;
 
 #[test]
 fn shell_metrics_match_fixed_stage_dimensions_at_regular_and_compact() {

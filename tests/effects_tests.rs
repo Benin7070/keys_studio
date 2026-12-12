@@ -1,29 +1,29 @@
 use std::time::{Duration, Instant};
 
-use evofox_ronin_rgb::audio::AudioSnapshot;
-use evofox_ronin_rgb::device::capabilities::{
+use keys_studio::audio::AudioSnapshot;
+use keys_studio::device::capabilities::{
     ColorCapability, KeyboardCapabilities, probe_keyboard_capabilities,
 };
-use evofox_ronin_rgb::device::hid_desc::HardwareLayoutProbe;
-use evofox_ronin_rgb::device::keyboard_id::KeyboardIdentity;
-use evofox_ronin_rgb::device::layout::{
-    HardwareLayoutSpec, LayoutPreset, default_ronin_layout, synthesize_layout,
+use keys_studio::device::hid_desc::HardwareLayoutProbe;
+use keys_studio::device::keyboard_id::KeyboardIdentity;
+use keys_studio::device::layout::{
+    HardwareLayoutSpec, LayoutPreset, evision_75_layout, synthesize_layout,
 };
-use evofox_ronin_rgb::effects::{
+use keys_studio::effects::{
     ActiveEffect, BandReactorConfig, ColorMode, EffectConfig, EffectEngine, EffectMatchTier,
 };
 
 #[test]
 fn master_toggle_off_clears_all_leds() {
-    let ronin = default_ronin_layout();
+    let layout = evision_75_layout();
     let mut engine = EffectEngine::new();
     let mut cfg = EffectConfig::default();
     let audio = AudioSnapshot::default();
     let t0 = Instant::now();
 
-    engine.step(&ronin, &cfg, Some((0.2, 0.5)), &audio, t0, 0.016);
+    engine.step(&layout, &cfg, Some((0.2, 0.5)), &audio, t0, 0.016);
     engine.step(
-        &ronin,
+        &layout,
         &cfg,
         Some((0.6, 0.5)),
         &audio,
@@ -34,7 +34,7 @@ fn master_toggle_off_clears_all_leds() {
 
     cfg.enabled = false;
     engine.step(
-        &ronin,
+        &layout,
         &cfg,
         Some((0.8, 0.5)),
         &audio,
@@ -80,7 +80,7 @@ fn effect_engine_resizes_dynamically_across_layouts() {
             ),
             104,
         ),
-        (default_ronin_layout(), 79),
+        (evision_75_layout(), 79),
     ] {
         engine.step(&layout, &cfg, None, &audio, t0, 0.016);
         assert_eq!(engine.key_colors.len(), expected_len);
@@ -95,7 +95,7 @@ fn effect_engine_resizes_dynamically_across_layouts() {
 #[test]
 fn capability_tags_classify_effects_across_hardware_tiers() {
     let per_key = probe_keyboard_capabilities(
-        &KeyboardIdentity::from_parts(0x320F, 0x5055, Some("Evision"), Some("Ronin"), None),
+        &KeyboardIdentity::from_parts(0x320F, 0x5055, Some("Evision"), Some("RGB Keyboard"), None),
         &HardwareLayoutProbe::default(),
         true,
         true,
@@ -122,7 +122,7 @@ fn capability_tags_classify_effects_across_hardware_tiers() {
 
 #[test]
 fn drag_hover_lights_hovered_brighter_than_neighbors_and_fades_on_hold() {
-    let ronin = default_ronin_layout();
+    let layout = evision_75_layout();
     let mut engine = EffectEngine::new();
     let cfg = EffectConfig {
         static_color: [0, 200, 255],
@@ -132,9 +132,9 @@ fn drag_hover_lights_hovered_brighter_than_neighbors_and_fades_on_hold() {
     let audio = AudioSnapshot::default();
     let t0 = Instant::now();
 
-    engine.step(&ronin, &cfg, Some((5.0, 3.7)), &audio, t0, 0.016);
+    engine.step(&layout, &cfg, Some((5.0, 3.7)), &audio, t0, 0.016);
     engine.step(
-        &ronin,
+        &layout,
         &cfg,
         Some((6.25, 3.75)),
         &audio,
@@ -142,7 +142,7 @@ fn drag_hover_lights_hovered_brighter_than_neighbors_and_fades_on_hold() {
         0.016,
     );
     engine.step(
-        &ronin,
+        &layout,
         &cfg,
         Some((6.35, 3.75)),
         &audio,
@@ -150,7 +150,7 @@ fn drag_hover_lights_hovered_brighter_than_neighbors_and_fades_on_hold() {
         0.016,
     );
 
-    let keys = &ronin.keys;
+    let keys = &layout.keys;
     let g_idx = keys.iter().position(|k| k.label == "G").unwrap();
     let h_idx = keys.iter().position(|k| k.label == "H").unwrap();
     let esc_idx = keys.iter().position(|k| k.label == "Esc").unwrap();
@@ -162,31 +162,31 @@ fn drag_hover_lights_hovered_brighter_than_neighbors_and_fades_on_hold() {
     let mut t = t0 + Duration::from_millis(32);
     for _ in 0..25 {
         t += Duration::from_millis(20);
-        engine.step(&ronin, &cfg, Some((6.35, 3.75)), &audio, t, 0.02);
+        engine.step(&layout, &cfg, Some((6.35, 3.75)), &audio, t, 0.02);
     }
     assert_eq!(engine.key_colors[g_idx], [0, 0, 0]);
 }
 
 #[test]
 fn multicolor_and_magic_produce_transitions() {
-    let ronin = default_ronin_layout();
+    let layout = evision_75_layout();
     let mut engine = EffectEngine::new();
     let mut cfg = EffectConfig {
         color_mode: ColorMode::MultiColor,
         ..Default::default()
     };
     let audio = AudioSnapshot::default();
-    let keys = &ronin.keys;
+    let keys = &layout.keys;
     let mut t = Instant::now();
-    engine.step(&ronin, &cfg, Some((2.0, 2.7)), &audio, t, 0.016);
+    engine.step(&layout, &cfg, Some((2.0, 2.7)), &audio, t, 0.016);
     t += Duration::from_millis(16);
-    engine.step(&ronin, &cfg, Some((3.0, 2.7)), &audio, t, 0.016);
+    engine.step(&layout, &cfg, Some((3.0, 2.7)), &audio, t, 0.016);
     let c1 = engine.key_colors[keys.iter().position(|k| k.label == "E").unwrap()];
 
     for step in 0..10 {
         t += Duration::from_millis(16);
         engine.step(
-            &ronin,
+            &layout,
             &cfg,
             Some((3.0 + step as f32 * 0.6, 2.7)),
             &audio,
@@ -201,14 +201,14 @@ fn multicolor_and_magic_produce_transitions() {
 
     cfg.color_mode = ColorMode::Magic;
     t += Duration::from_millis(16);
-    engine.step(&ronin, &cfg, Some((8.5, 2.7)), &audio, t, 0.016);
+    engine.step(&layout, &cfg, Some((8.5, 2.7)), &audio, t, 0.016);
     let m1 = engine.key_colors[keys.iter().position(|k| k.label == "I").unwrap()];
     assert!(m1.iter().any(|&v| v > 0));
 }
 
 #[test]
 fn butterfly_idle_flaps_center_only_and_audio_spreads_particles_to_outer_keys() {
-    let ronin = default_ronin_layout();
+    let layout = evision_75_layout();
     let mut engine = EffectEngine::new();
     let cfg = EffectConfig {
         active_effect: ActiveEffect::ButterflyEqualizer,
@@ -217,8 +217,8 @@ fn butterfly_idle_flaps_center_only_and_audio_spreads_particles_to_outer_keys() 
     let silent = AudioSnapshot::default();
     let mut t = Instant::now();
 
-    engine.step(&ronin, &cfg, None, &silent, t, 0.016);
-    let keys = &ronin.keys;
+    engine.step(&layout, &cfg, None, &silent, t, 0.016);
+    let keys = &layout.keys;
     let h_idx = keys.iter().position(|k| k.label == "H").unwrap();
     let esc_idx = keys.iter().position(|k| k.label == "Esc").unwrap();
     let pgdn_idx = keys.iter().position(|k| k.label == "PgDn").unwrap();
@@ -234,7 +234,7 @@ fn butterfly_idle_flaps_center_only_and_audio_spreads_particles_to_outer_keys() 
     let wing_snap_a = engine.key_colors[w_idx];
     for _ in 0..35 {
         t += Duration::from_millis(25);
-        engine.step(&ronin, &cfg, None, &silent, t, 0.025);
+        engine.step(&layout, &cfg, None, &silent, t, 0.025);
     }
     let wing_snap_b = engine.key_colors[w_idx];
     assert_ne!(wing_snap_a, wing_snap_b, "idle butterfly wings should flap over time");
@@ -255,7 +255,7 @@ fn butterfly_idle_flaps_center_only_and_audio_spreads_particles_to_outer_keys() 
     };
     for _ in 0..20 {
         t += Duration::from_millis(20);
-        engine.step(&ronin, &cfg, None, &loud, t, 0.02);
+        engine.step(&layout, &cfg, None, &loud, t, 0.02);
     }
     assert!(!engine.particles.is_empty(), "audio beat should emit particles");
     assert!(
@@ -288,7 +288,7 @@ fn cutoff_avoids_low_music_and_scales_brightness_across_30_40_50() {
     };
 
     let sample_at = |bass_lvl: f32, high_lvl: f32| {
-        let ronin = default_ronin_layout();
+        let layout = evision_75_layout();
         let mut engine = EffectEngine::new();
         let snap = AudioSnapshot {
             high: high_lvl / 50.0,
@@ -302,8 +302,8 @@ fn cutoff_avoids_low_music_and_scales_brightness_across_30_40_50() {
             capturing: true,
             ..Default::default()
         };
-        engine.step(&ronin, &cfg, None, &snap, Instant::now(), 0.02);
-        let keys = &ronin.keys;
+        engine.step(&layout, &cfg, None, &snap, Instant::now(), 0.02);
+        let keys = &layout.keys;
         let h_idx = keys.iter().position(|k| k.label == "H").unwrap();
         let esc_idx = keys.iter().position(|k| k.label == "Esc").unwrap();
         (engine.key_colors[h_idx][2], engine.key_colors[esc_idx][2], engine.particles.len())
@@ -329,7 +329,7 @@ fn cutoff_avoids_low_music_and_scales_brightness_across_30_40_50() {
 
 #[test]
 fn voice_expands_center_orb_and_bass_beats_light_outer_keys() {
-    let ronin = default_ronin_layout();
+    let layout = evision_75_layout();
     let mut engine = EffectEngine::new();
     let cfg = EffectConfig {
         active_effect: ActiveEffect::VoiceOrbBassOuter,
@@ -339,9 +339,9 @@ fn voice_expands_center_orb_and_bass_beats_light_outer_keys() {
     let mut t = Instant::now();
 
     let silent = AudioSnapshot::default();
-    engine.step(&ronin, &cfg, None, &silent, t, 0.02);
+    engine.step(&layout, &cfg, None, &silent, t, 0.02);
     let (x0, y0, r_idle, _) = engine.orb_visual();
-    let keys = &ronin.keys;
+    let keys = &layout.keys;
     let esc_idx = keys.iter().position(|k| k.label == "Esc").unwrap();
     let pgdn_idx = keys.iter().position(|k| k.label == "PgDn").unwrap();
     let h_idx = keys.iter().position(|k| k.label == "H").unwrap();
@@ -353,7 +353,7 @@ fn voice_expands_center_orb_and_bass_beats_light_outer_keys() {
 
     for _ in 0..25 {
         t += Duration::from_millis(20);
-        engine.step(&ronin, &cfg, None, &silent, t, 0.02);
+        engine.step(&layout, &cfg, None, &silent, t, 0.02);
     }
     let (x1, y1, _, _) = engine.orb_visual();
     assert!((x1 - x0).abs() > 0.05 || (y1 - y0).abs() > 0.05, "orb should have slight motion");
@@ -369,7 +369,7 @@ fn voice_expands_center_orb_and_bass_beats_light_outer_keys() {
     let d_before = engine.key_colors[d_idx][2];
     for _ in 0..15 {
         t += Duration::from_millis(20);
-        engine.step(&ronin, &cfg, None, &voice_only, t, 0.02);
+        engine.step(&layout, &cfg, None, &voice_only, t, 0.02);
     }
     let (_, _, r_voice, _) = engine.orb_visual();
     let d_after = engine.key_colors[d_idx][2];
@@ -386,7 +386,7 @@ fn voice_expands_center_orb_and_bass_beats_light_outer_keys() {
     };
     for _ in 0..5 {
         t += Duration::from_millis(20);
-        engine.step(&ronin, &cfg, None, &bass_hit, t, 0.02);
+        engine.step(&layout, &cfg, None, &bass_hit, t, 0.02);
     }
     assert!(engine.key_colors[esc_idx][2] > 100, "bass hit should light outer Esc");
     assert!(engine.key_colors[pgdn_idx][2] > 100, "bass hit should light outer PgDn");
@@ -394,7 +394,7 @@ fn voice_expands_center_orb_and_bass_beats_light_outer_keys() {
 
 #[test]
 fn ambient_backlight_illuminates_deck_smoothly_and_boosts_on_audio() {
-    let layout = default_ronin_layout();
+    let layout = evision_75_layout();
     let mut engine = EffectEngine::new();
     let cfg = EffectConfig {
         active_effect: ActiveEffect::AmbientBacklight,
@@ -421,7 +421,7 @@ fn ambient_backlight_illuminates_deck_smoothly_and_boosts_on_audio() {
 
 #[test]
 fn beat_strobe_snaps_on_on_beat_and_drops_off_after_hold() {
-    let layout = default_ronin_layout();
+    let layout = evision_75_layout();
     let mut engine = EffectEngine::new();
     let cfg = EffectConfig {
         active_effect: ActiveEffect::BeatStrobe,
@@ -454,7 +454,7 @@ fn beat_strobe_snaps_on_on_beat_and_drops_off_after_hold() {
 
 #[test]
 fn tempo_flash_supports_steady_and_periodic_blinking() {
-    let layout = default_ronin_layout();
+    let layout = evision_75_layout();
     let mut engine = EffectEngine::new();
     let mut cfg = EffectConfig {
         active_effect: ActiveEffect::TempoFlash,

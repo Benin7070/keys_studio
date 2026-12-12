@@ -1,9 +1,9 @@
 use std::f32::consts::TAU;
 use std::ops::ControlFlow;
 
-use evofox_ronin_rgb::audio::analyzer::{FFT_SIZE, HOP_SIZE, SAMPLE_RATE, SpectralProcessor};
-use evofox_ronin_rgb::audio::backend::Stereo48kConverter;
-use evofox_ronin_rgb::audio::VoiceModelKind;
+use keys_studio::audio::analyzer::{FFT_SIZE, HOP_SIZE, SAMPLE_RATE, SpectralProcessor};
+use keys_studio::audio::backend::Stereo48kConverter;
+use keys_studio::audio::VoiceModelKind;
 
 fn synth_sine(freq_hz: f32, amp: f32, frames: usize) -> Vec<f32> {
     let mut out = Vec::with_capacity(frames * 2);

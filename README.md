@@ -1,10 +1,10 @@
 # Keys Studio
 
-Real-time keyboard RGB and backlight studio written in Rust (`eframe`/`egui`). Drives supported per-key RGB hardware (including EvoFox Ronin Wired `320F:5055` EVision V2 HID) and OS backlight sysfs interfaces at 60 Hz on a dedicated background thread, with interactive Screen Preview across dynamically synthesized keyboard layouts.
+Real-time keyboard RGB and backlight studio written in Rust (`eframe`/`egui`). Supports USB HID per-key RGB keyboards (including EVision V2 `320F:5055` firmware), OS keyboard backlight sysfs nodes (`/sys/class/leds/*kbd_backlight*`), and interactive Screen Preview across dynamically synthesized keyboard layouts on a dedicated 60 Hz background thread.
 
 ## Features
 
-- **Autonomous 60 Hz Effect Engine (`src/runner.rs`, `src/effects/`):** Keeps lighting animations and real-time audio reactivity running on a background OS thread even when the window loses focus.
+- **Autonomous 60 Hz Effect Engine (`src/runner.rs`, `src/effects/`):** Keeps animations and real-time audio reactivity active on a background OS thread even when the window loses focus.
 - **Six Built-in Lighting Effects:**
   - `Drag-Hover Glow` — pointer sweep glow with neighbor falloff and hold fade-out (`Pointer`).
   - `Butterfly Equalizer` — center flapping wings plus beat/treble particle bursts synced to Bass/Mid/High cutoff reactors (`Audio`).
@@ -14,7 +14,7 @@ Real-time keyboard RGB and backlight studio written in Rust (`eframe`/`egui`). D
   - `Steady / Tempo Blink (On/Off)` — steady illumination or configurable Hz/duty periodic blink cycle (`Timed`).
 - **Dynamic Keyboard Discovery & Capability Probing (`src/device/`):**
   - Uniquely identifies HID and internal platform keyboards by bus, `VID:PID`, manufacturer, product, serial number, and fingerprint.
-  - Parses USB HID Report Descriptors and Linux sysfs keymaps to synthesize matching keyboard layouts (`60%`, `65%`, `75%`, `TKL 80%`, `Compact 96%`, `Full-Size 100%`, plus `ISO`, `Knob`, and `Mac` overrides).
+  - Parses USB HID Report Descriptors and Linux sysfs keymaps to synthesize matching keyboard layouts (`60%`, `65%`, `75%`, `75% + Knob`, `TKL 80%`, `Compact 96%`, `Full-Size 100%`, plus `ISO`, `Knob`, and `Mac` overrides).
   - Probes hardware capabilities (`BACKLIGHT`, `MODIFIABLE`, `ON_OFF_SWITCH`, `DIMMING`, `RGB_COLOR`, `MULTI_ZONE`, `PER_KEY`, `60HZ_STREAM`) and marks unsupported keyboards or effects in grey with explicit reasons while still allowing Screen Preview.
 - **Audio & Voice Pipeline (`src/audio/`):**
   - Supports System Audio Loopback and Microphone via `cpal`, resampling cleanly to 48 kHz stereo.
@@ -50,9 +50,9 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-### Linux USB HID Permissions (EvoFox Ronin `320F:5055`)
+### Linux USB HID Permissions (EVision V2 `320F:5055`)
 
-To control USB HID RGB interfaces without running as `root`, add a `udev` rule such as `/etc/udev/rules.d/99-evofox-ronin.rules`:
+To control USB HID RGB interfaces without running as `root`, add a `udev` rule such as `/etc/udev/rules.d/99-keys-studio-hid.rules`:
 
 ```udev
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="320f", ATTRS{idProduct}=="5055", MODE="0660", TAG+="uaccess"
@@ -69,7 +69,7 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 Physical hardware roundtrip checks are marked `#[ignore]` so `cargo test` runs cleanly without specific devices attached:
 
 ```bash
-# Requires EvoFox Ronin (320F:5055) attached
+# Requires compatible EVision V2 (320F:5055) HID RGB keyboard attached
 cargo test --test hardware_and_runner_tests hardware_probe_and_dynamic_roundtrip -- --ignored --nocapture
 
 # Standalone internal Linux keyboard backlight & sysfs readback check

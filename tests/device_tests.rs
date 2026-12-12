@@ -1,15 +1,15 @@
 use std::collections::HashSet;
 
-use evofox_ronin_rgb::device::CapabilityTags;
-use evofox_ronin_rgb::device::capabilities::{ColorCapability, probe_keyboard_capabilities};
-use evofox_ronin_rgb::device::evision_hid::{REPORT_ID, build_packet, diff_chunks};
-use evofox_ronin_rgb::device::hid_desc::{HardwareLayoutProbe, parse_hid_report_descriptor};
-use evofox_ronin_rgb::device::keyboard_id::{KeyboardIdentity, linux_keycap_is_qwerty_keyboard};
-use evofox_ronin_rgb::device::layout::{
+use keys_studio::device::CapabilityTags;
+use keys_studio::device::capabilities::{ColorCapability, probe_keyboard_capabilities};
+use keys_studio::device::evision_hid::{REPORT_ID, build_packet, diff_chunks};
+use keys_studio::device::hid_desc::{HardwareLayoutProbe, parse_hid_report_descriptor};
+use keys_studio::device::keyboard_id::{KeyboardIdentity, linux_keycap_is_qwerty_keyboard};
+use keys_studio::device::layout::{
     HardwareLayoutSpec, KeyboardLayout, LayoutPreset, NumpadCluster,
-    auto_find_and_synthesize_layout, default_ronin_layout, synthesize_layout,
+    auto_find_and_synthesize_layout, evision_75_layout, synthesize_layout,
 };
-use evofox_ronin_rgb::device::platform_led::{downsample_keys_to_zones, has_lit_keys};
+use keys_studio::device::platform_led::{downsample_keys_to_zones, has_lit_keys};
 
 #[test]
 fn packet_checksum_matches_evision_v2() {
@@ -128,10 +128,10 @@ fn normalizes_whitespace_and_detects_missing_or_placeholder_serials() {
     let zeros = KeyboardIdentity::from_parts(0x320F, 0x5055, Some("Evision"), Some("RGB Keyboard"), Some("000000000"));
     assert!(!zeros.serial_is_unique);
 
-    let real_serial = KeyboardIdentity::from_parts(0x320F, 0x5055, Some("Evision"), Some("RGB Keyboard"), Some("RONIN-987654"));
+    let real_serial = KeyboardIdentity::from_parts(0x320F, 0x5055, Some("Evision"), Some("RGB Keyboard"), Some("HID-987654"));
     assert!(real_serial.serial_is_unique);
-    assert_eq!(real_serial.known_model().map(|m| m.brand), Some("EvoFox"));
-    assert_eq!(real_serial.display_name(), "EvoFox Ronin Wired 75%");
+    assert_eq!(real_serial.known_model().map(|m| m.brand), Some("EVision"));
+    assert_eq!(real_serial.display_name(), "EVision V2 75% RGB");
 }
 
 #[test]
@@ -173,7 +173,7 @@ fn detects_qwerty_internal_keyboards_and_rejects_buttons_and_hotkeys() {
 
 #[test]
 fn capability_tags_bitwise_requirements_check_all_bits() {
-    let ronin_caps = probe_keyboard_capabilities(
+    let per_key_caps = probe_keyboard_capabilities(
         &KeyboardIdentity::from_parts(0x320F, 0x5055, Some("Evision"), Some("RGB Keyboard"), None),
         &HardwareLayoutProbe::default(),
         true,
@@ -182,13 +182,13 @@ fn capability_tags_bitwise_requirements_check_all_bits() {
         Some(128),
     );
 
-    assert!(ronin_caps.has_backlight);
-    assert!(ronin_caps.is_modifiable);
-    assert!(ronin_caps.has_brightness_control);
-    assert!(ronin_caps.has_color_control);
-    assert_eq!(ronin_caps.granularity, ColorCapability::PerKeyRgb(128));
+    assert!(per_key_caps.has_backlight);
+    assert!(per_key_caps.is_modifiable);
+    assert!(per_key_caps.has_brightness_control);
+    assert!(per_key_caps.has_color_control);
+    assert_eq!(per_key_caps.granularity, ColorCapability::PerKeyRgb(128));
     assert!(
-        ronin_caps
+        per_key_caps
             .tags
             .contains(CapabilityTags::PER_KEY_RGB.union(CapabilityTags::HIGH_RATE_STREAM))
     );
@@ -209,7 +209,7 @@ fn capability_tags_bitwise_requirements_check_all_bits() {
 #[cfg(target_os = "linux")]
 #[test]
 fn linux_prober_ignores_unverified_hp_zones_and_reports_binary_switch_vs_sysfs_dimming() {
-    use evofox_ronin_rgb::device::capabilities::linux_probe;
+    use keys_studio::device::capabilities::linux_probe;
 
     let tmp_root = std::env::temp_dir().join(format!(
         "kbd_caps_strict_test_{}",
@@ -306,7 +306,7 @@ fn assert_layout_valid(layout: &KeyboardLayout) {
 
 #[test]
 fn procedural_synthesizer_builds_non_overlapping_valid_layouts_for_all_specs() {
-    assert_layout_valid(&default_ronin_layout());
+    assert_layout_valid(&evision_75_layout());
 
     for preset in LayoutPreset::ALL {
         for iso in [false, true] {
@@ -381,7 +381,7 @@ fn auto_layout_finder_synthesizes_from_hid_descriptor_and_sysfs_without_presets(
 
 #[test]
 fn spatial_downsampling_maps_left_center_right_keys_into_distinct_zones() {
-    let layout = default_ronin_layout();
+    let layout = evision_75_layout();
     let mut colors = vec![[0, 0, 0]; layout.keys.len()];
     colors[0] = [255, 0, 0];
     let last = layout.keys.len() - 1;

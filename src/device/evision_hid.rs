@@ -8,7 +8,7 @@ use crate::device::capabilities::{KeyboardCapabilities, probe_keyboard_capabilit
 use crate::device::keyboard_id::{KeyboardIdentity, enumerate_keyboards};
 use crate::device::layout::{
     HardwareLayoutSpec, KeyboardLayout, LayoutPreset, auto_find_and_synthesize_layout,
-    default_ronin_layout, synthesize_layout,
+    default_keyboard_layout, evision_75_layout, synthesize_layout,
 };
 
 pub const PACKET_SIZE: usize = 64;
@@ -40,7 +40,7 @@ fn build_selected_layout(
 ) -> Arc<KeyboardLayout> {
     match sel {
         LayoutSelection::Auto => Arc::clone(resolved),
-        LayoutSelection::Preset(LayoutPreset::Ronin75) => default_ronin_layout(),
+        LayoutSelection::Preset(LayoutPreset::Compact75Knob) => evision_75_layout(),
         LayoutSelection::Preset(p) => synthesize_layout(
             HardwareLayoutSpec::from_preset(p),
             p.label().to_string(),
@@ -83,7 +83,7 @@ pub struct DeviceStatus {
 
 impl Default for DeviceStatus {
     fn default() -> Self {
-        let initial_layout = default_ronin_layout();
+        let initial_layout = default_keyboard_layout();
         Self {
             connected: false,
             preview_only: false,
@@ -808,7 +808,7 @@ fn worker_loop(
 }
 
 /// Performs a direct hardware capability + dynamic-color roundtrip against an attached
-/// EvoFox Ronin (320F:5055) keyboard and immediately restores hardware-controlled RGB.
+/// EVision V2 (320F:5055) keyboard and immediately restores hardware-controlled RGB.
 pub fn verify_hardware_dynamic_roundtrip() -> Result<(), String> {
     let ProbeOutcome::HardwareRgb {
         kb,
@@ -818,7 +818,7 @@ pub fn verify_hardware_dynamic_roundtrip() -> Result<(), String> {
         ..
     } = probe_and_open_keyboard(None)
     else {
-        return Err("expected compatible EvoFox Ronin hardware RGB keyboard".to_string());
+        return Err("expected compatible EVision V2 hardware RGB keyboard".to_string());
     };
     println!(
         "Connected: {} (fp={}, layout={}), map_size={}, hw_mode={:?}",
