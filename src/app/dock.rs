@@ -12,60 +12,66 @@ use crate::effects::{ActiveEffect, BandReactorConfig, ColorMode};
 impl RgbStudioApp {
     pub fn draw_monitor_dock(&mut self, ui: &mut Ui, m: Metrics) {
         let eff = self.config.active_effect;
-        ui.spacing_mut().item_spacing.y = if m.short { 6.0 } else { 8.0 };
+        ui.spacing_mut().item_spacing.y = 0.0;
 
         if eff.needs_audio() {
             self.draw_audio_dock_header(ui, m);
-            ui.spacing_mut().item_spacing.x = 12.0;
+            ui.add_space(if m.short { 6.0 } else { 10.0 });
 
             let audio_snap = self.snap.audio.clone();
             let (_, _, orb_radius, _) = self.snap.orb_visual;
+            let card_h = (ui.available_height() - 2.0).max(96.0);
             match eff {
                 ActiveEffect::ButterflyEqualizer => {
-                    ui.columns(3, |cols| {
-                        draw_band_reactor_card(
-                            &mut cols[0],
-                            "Bass (Body & Beats)",
-                            audio_snap.bass_level,
-                            &mut self.config.reactors.bass,
-                            BASS,
-                        );
-                        draw_band_reactor_card(
-                            &mut cols[1],
-                            "Mid (Wings)",
-                            audio_snap.mid_level,
-                            &mut self.config.reactors.mid,
-                            MID,
-                        );
-                        draw_band_reactor_card(
-                            &mut cols[2],
-                            "High (Outer & Sparks)",
-                            audio_snap.high_level,
-                            &mut self.config.reactors.high,
-                            HIGH,
-                        );
-                    });
+                    let mut cols = alloc_dock_columns(ui, 3, 12.0, card_h);
+                    draw_band_reactor_card(
+                        &mut cols[0],
+                        m,
+                        "Bass (Body & Beats)",
+                        audio_snap.bass_level,
+                        &mut self.config.reactors.bass,
+                        BASS,
+                    );
+                    draw_band_reactor_card(
+                        &mut cols[1],
+                        m,
+                        "Mid (Wings)",
+                        audio_snap.mid_level,
+                        &mut self.config.reactors.mid,
+                        MID,
+                    );
+                    draw_band_reactor_card(
+                        &mut cols[2],
+                        m,
+                        "High (Outer & Sparks)",
+                        audio_snap.high_level,
+                        &mut self.config.reactors.high,
+                        HIGH,
+                    );
                 }
                 ActiveEffect::VoiceOrbBassOuter => {
-                    ui.columns(2, |cols| {
-                        draw_band_reactor_card(
-                            &mut cols[0],
-                            "Bass Beats (Outer Keys)",
-                            audio_snap.bass_level,
-                            &mut self.config.reactors.bass,
-                            BASS,
-                        );
-                        draw_voice_model_card(
-                            &mut cols[1],
-                            &audio_snap,
-                            &mut self.config.voice_model,
-                            orb_radius,
-                        );
-                    });
+                    let mut cols = alloc_dock_columns(ui, 2, 12.0, card_h);
+                    draw_band_reactor_card(
+                        &mut cols[0],
+                        m,
+                        "Bass Beats (Outer Keys)",
+                        audio_snap.bass_level,
+                        &mut self.config.reactors.bass,
+                        BASS,
+                    );
+                    draw_voice_model_card(
+                        &mut cols[1],
+                        m,
+                        &audio_snap,
+                        &mut self.config.voice_model,
+                        orb_radius,
+                    );
                 }
                 ActiveEffect::AmbientBacklight => {
+                    let mut cols = alloc_dock_columns(ui, 1, 0.0, card_h);
                     draw_band_reactor_card(
-                        ui,
+                        &mut cols[0],
+                        m,
                         "Audio Beat Response",
                         audio_snap.bass_level,
                         &mut self.config.reactors.bass,
@@ -73,36 +79,37 @@ impl RgbStudioApp {
                     );
                 }
                 ActiveEffect::BeatStrobe => {
-                    ui.columns(2, |cols| {
-                        draw_band_reactor_card(
-                            &mut cols[0],
-                            "Bass Trigger Threshold",
-                            audio_snap.bass_level,
-                            &mut self.config.reactors.bass,
-                            BASS,
-                        );
-                        draw_band_reactor_card(
-                            &mut cols[1],
-                            "Mid Trigger Threshold",
-                            audio_snap.mid_level,
-                            &mut self.config.reactors.mid,
-                            MID,
-                        );
-                    });
+                    let mut cols = alloc_dock_columns(ui, 2, 12.0, card_h);
+                    draw_band_reactor_card(
+                        &mut cols[0],
+                        m,
+                        "Bass Trigger Threshold",
+                        audio_snap.bass_level,
+                        &mut self.config.reactors.bass,
+                        BASS,
+                    );
+                    draw_band_reactor_card(
+                        &mut cols[1],
+                        m,
+                        "Mid Trigger Threshold",
+                        audio_snap.mid_level,
+                        &mut self.config.reactors.mid,
+                        MID,
+                    );
                 }
                 _ => {}
             }
         } else if eff == ActiveEffect::DragHover {
-            self.draw_drag_hover_response_card(ui);
+            self.draw_drag_hover_response_card(ui, m);
         } else {
-            self.draw_tempo_rhythm_card(ui);
+            self.draw_tempo_rhythm_card(ui, m);
         }
     }
 
     fn draw_audio_dock_header(&mut self, ui: &mut Ui, m: Metrics) {
         let audio = &self.snap.audio;
         let area = ui.available_rect_before_wrap();
-        let (row_rect, _) = ui.allocate_exact_size(vec2(area.width(), 28.0), Sense::hover());
+        let (row_rect, _) = ui.allocate_exact_size(vec2(area.width(), 32.0), Sense::hover());
 
         let mut right_ui = ui.new_child(
             egui::UiBuilder::new()
@@ -121,12 +128,13 @@ impl RgbStudioApp {
                 .layout(egui::Layout::left_to_right(egui::Align::Center)),
         );
         left_ui.shrink_clip_rect(left_rect);
-        left_ui.spacing_mut().item_spacing.x = if m.narrow { 6.0 } else { 10.0 };
+        left_ui.spacing_mut().item_spacing.x = 0.0;
 
         if !m.narrow {
             left_ui.label(egui::RichText::new("Audio").size(12.0).color(MUTED));
+            left_ui.add_space(10.0);
         }
-        left_ui.allocate_ui(vec2(if m.narrow { 132.0 } else { 176.0 }, 28.0), |ui| {
+        left_ui.allocate_ui(vec2(if m.narrow { 130.0 } else { 172.0 }, 28.0), |ui| {
             widgets::segmented(
                 ui,
                 &mut self.config.audio_source,
@@ -137,17 +145,31 @@ impl RgbStudioApp {
             );
         });
 
+        left_ui.add_space(if m.narrow { 8.0 } else { 14.0 });
         widgets::switch(&mut left_ui, &mut self.config.auto_gain, "Auto-Gain");
+        left_ui.add_space(6.0);
         left_ui.label(egui::RichText::new("Auto-Gain").size(11.5).color(TEXT_2));
 
+        left_ui.add_space(if m.narrow { 8.0 } else { 14.0 });
         left_ui.label(egui::RichText::new("Gain").size(11.5).color(MUTED));
-        left_ui.spacing_mut().slider_width = if m.narrow { 68.0 } else { 100.0 };
-        left_ui.add(
-            egui::Slider::new(&mut self.config.audio_sensitivity, 0.3..=3.0).suffix("x"),
+        left_ui.add_space(4.0);
+        widgets::compact_slider(
+            &mut left_ui,
+            "Audio Gain",
+            &mut self.config.audio_sensitivity,
+            0.3..=3.0,
+            0.05,
+            if m.narrow { 64.0 } else { 88.0 },
+        );
+        left_ui.add_space(4.0);
+        left_ui.label(
+            egui::RichText::new(format!("{:.2}x", self.config.audio_sensitivity))
+                .font(FontId::monospace(11.0))
+                .color(TEXT_2),
         );
     }
 
-    fn draw_drag_hover_response_card(&self, ui: &mut Ui) {
+    fn draw_drag_hover_response_card(&self, ui: &mut Ui, m: Metrics) {
         let preview_col = match self.config.color_mode {
             ColorMode::Static => swatch(self.config.static_color),
             ColorMode::MultiColor => {
@@ -156,7 +178,8 @@ impl RgbStudioApp {
             ColorMode::Magic => swatch(self.snap.magic_preview_rgb),
         };
 
-        widgets::card().show(ui, |ui| {
+        dock_card(ui, m, |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
             egui::Sides::new().shrink_left().show(
                 ui,
                 |ui| {
@@ -178,7 +201,7 @@ impl RgbStudioApp {
 
             ui.add_space(8.0);
             let avail = ui.available_size();
-            let bar_area_h = (avail.y - 18.0).clamp(48.0, 128.0);
+            let bar_area_h = avail.y.clamp(48.0, 148.0);
             let (rect, _) =
                 ui.allocate_exact_size(vec2(avail.x.max(120.0), bar_area_h), Sense::hover());
 
@@ -231,7 +254,7 @@ impl RgbStudioApp {
         });
     }
 
-    fn draw_tempo_rhythm_card(&self, ui: &mut Ui) {
+    fn draw_tempo_rhythm_card(&self, ui: &mut Ui, m: Metrics) {
         let preview_col = match self.config.color_mode {
             ColorMode::Static => swatch(self.config.static_color),
             ColorMode::MultiColor => {
@@ -242,7 +265,8 @@ impl RgbStudioApp {
         let rate_hz = self.config.blink_rate_hz.clamp(0.2, 4.0);
         let duty = self.config.blink_duty.clamp(0.10, 1.0);
 
-        widgets::card().show(ui, |ui| {
+        dock_card(ui, m, |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
             egui::Sides::new().shrink_left().show(
                 ui,
                 |ui| {
@@ -263,7 +287,7 @@ impl RgbStudioApp {
 
             ui.add_space(8.0);
             let avail = ui.available_size();
-            let bar_area_h = (avail.y - 18.0).clamp(48.0, 128.0);
+            let bar_area_h = avail.y.clamp(48.0, 148.0);
             let (rect, _) =
                 ui.allocate_exact_size(vec2(avail.x.max(120.0), bar_area_h), Sense::hover());
 
@@ -354,8 +378,53 @@ fn draw_spectrum_meter(ui: &mut Ui, audio: &AudioSnapshot, width: f32) {
     ui.label(egui::RichText::new("Beat").size(11.0).color(MUTED));
 }
 
+fn alloc_dock_columns(ui: &mut Ui, count: usize, gap: f32, height: f32) -> Vec<Ui> {
+    let n = count.max(1);
+    let avail_w = ui.available_width().max(80.0);
+    let (row_rect, _) = ui.allocate_exact_size(vec2(avail_w, height), Sense::hover());
+    let col_w = ((row_rect.width() - gap * (n - 1) as f32) / n as f32).max(40.0);
+
+    (0..n)
+        .map(|i| {
+            let x0 = row_rect.left() + i as f32 * (col_w + gap);
+            let x1 = if i + 1 == n {
+                row_rect.right()
+            } else {
+                x0 + col_w
+            };
+            let rect = Rect::from_min_max(pos2(x0, row_rect.top()), pos2(x1, row_rect.bottom()));
+            let mut child = ui.new_child(
+                egui::UiBuilder::new()
+                    .max_rect(rect)
+                    .layout(egui::Layout::top_down(egui::Align::Min)),
+            );
+            child.shrink_clip_rect(rect);
+            child
+        })
+        .collect()
+}
+
+fn dock_card(ui: &mut Ui, m: Metrics, add: impl FnOnce(&mut Ui)) {
+    let target = ui.available_rect_before_wrap();
+    let pad_y = if m.short { 9 } else { 11 };
+    let pad_x = if m.narrow { 12 } else { 14 };
+    egui::Frame::new()
+        .fill(CARD)
+        .stroke(Stroke::new(1.0, LINE))
+        .corner_radius(RADIUS_CARD)
+        .inner_margin(egui::Margin::symmetric(pad_x, pad_y))
+        .show(ui, |ui| {
+            let inner_w = (target.width() - pad_x as f32 * 2.0 - 2.0).max(40.0);
+            let inner_h = (target.height() - pad_y as f32 * 2.0 - 2.0).max(40.0);
+            ui.set_min_size(vec2(inner_w, inner_h));
+            ui.set_max_size(vec2(inner_w, inner_h));
+            add(ui);
+        });
+}
+
 fn draw_band_reactor_card(
     ui: &mut Ui,
+    m: Metrics,
     title: &str,
     level: f32,
     cfg: &mut BandReactorConfig,
@@ -370,8 +439,8 @@ fn draw_band_reactor_card(
         format!("High {:.0}%", reacted * 100.0)
     };
 
-    widgets::card().show(ui, |ui| {
-        ui.spacing_mut().item_spacing.y = 5.0;
+    dock_card(ui, m, |ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
 
         egui::Sides::new().shrink_left().truncate().show(
             ui,
@@ -399,6 +468,7 @@ fn draw_band_reactor_card(
             },
         );
 
+        ui.add_space(if m.short { 6.0 } else { 10.0 });
         let bar_w = ui.available_width().max(80.0);
         let (bar_rect, _) = ui.allocate_exact_size(vec2(bar_w, 10.0), Sense::hover());
         let cutoff_x = bar_rect.left() + (cfg.cutoff.clamp(0.0, 50.0) / 50.0) * bar_rect.width();
@@ -442,6 +512,8 @@ fn draw_band_reactor_card(
             Stroke::new(1.5, SCANNING),
         );
 
+        let slider_gap = (ui.available_height() - 36.0).max(4.0);
+        ui.add_space(slider_gap);
         ui.columns(2, |cols| {
             if widgets::param_slider(
                 &mut cols[0],
@@ -472,12 +544,14 @@ fn draw_band_reactor_card(
 
 fn draw_voice_model_card(
     ui: &mut Ui,
+    m: Metrics,
     audio: &AudioSnapshot,
     voice_model: &mut VoiceModelKind,
     orb_radius: f32,
 ) {
-    widgets::card().show(ui, |ui| {
-        ui.spacing_mut().item_spacing.y = 6.0;
+    dock_card(ui, m, |ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        let combo_w = if m.narrow { 96.0 } else { 142.0 };
 
         egui::Sides::new().shrink_left().truncate().show(
             ui,
@@ -493,15 +567,15 @@ fn draw_voice_model_card(
                     );
                     egui::ComboBox::from_id_salt("voice_model_combo")
                         .selected_text(voice_model.label())
-                        .width(148.0)
+                        .width(combo_w)
                         .truncate()
                         .show_ui(ui, |ui| {
-                            for m in [
+                            for kind in [
                                 VoiceModelKind::Hybrid,
                                 VoiceModelKind::Earshot,
                                 VoiceModelKind::Rnnoise,
                             ] {
-                                ui.selectable_value(voice_model, m, m.label());
+                                ui.selectable_value(voice_model, kind, kind.label());
                             }
                         });
                 });
@@ -519,6 +593,7 @@ fn draw_voice_model_card(
             },
         );
 
+        ui.add_space(if m.short { 6.0 } else { 10.0 });
         let bar_w = ui.available_width().max(80.0);
         let (bar_rect, _) = ui.allocate_exact_size(vec2(bar_w, 10.0), Sense::hover());
         let fill_w = audio.voice_energy.clamp(0.0, 1.0) * bar_rect.width();
@@ -532,15 +607,48 @@ fn draw_voice_model_card(
             );
         }
 
-        ui.label(
-            egui::RichText::new(format!(
-                "Earshot minGRU: {:.0}%  |  RNNoise GRU: {:.0}%  |  Active VAD: {:.0}%",
-                audio.earshot_prob * 100.0,
-                audio.rnnoise_prob * 100.0,
-                audio.voice_prob * 100.0,
-            ))
-            .font(FontId::monospace(10.5))
-            .color(MUTED),
-        );
+        let stats_gap = (ui.available_height() - 36.0).max(4.0);
+        ui.add_space(stats_gap);
+        let earshot_lbl = if m.narrow { "Earshot" } else { "Earshot minGRU" };
+        let rnnoise_lbl = if m.narrow { "RNNoise" } else { "RNNoise GRU" };
+        let vad_lbl = if m.narrow { "VAD" } else { "Active VAD" };
+        ui.columns(3, |cols| {
+            draw_voice_stat_bar(&mut cols[0], earshot_lbl, audio.earshot_prob, INFO);
+            draw_voice_stat_bar(&mut cols[1], rnnoise_lbl, audio.rnnoise_prob, MID);
+            draw_voice_stat_bar(&mut cols[2], vad_lbl, audio.voice_prob, LIVE);
+        });
     });
+}
+
+fn draw_voice_stat_bar(ui: &mut Ui, label: &str, prob: f32, accent: Color32) {
+    let width = ui.available_width().max(40.0);
+    let (rect, _) = ui.allocate_exact_size(vec2(width, 34.0), Sense::hover());
+    let track = Rect::from_min_size(
+        pos2(rect.left() + 4.0, rect.bottom() - 9.0),
+        vec2((width - 8.0).max(12.0), 4.0),
+    );
+    let p = ui.painter();
+    p.text(
+        pos2(rect.left() + 4.0, rect.top()),
+        Align2::LEFT_TOP,
+        label,
+        FontId::proportional(11.5),
+        TEXT_2,
+    );
+    p.text(
+        pos2(rect.right() - 4.0, rect.top()),
+        Align2::RIGHT_TOP,
+        format!("{:.0}%", prob.clamp(0.0, 1.0) * 100.0),
+        FontId::monospace(11.0),
+        if prob > 0.05 { TEXT } else { MUTED },
+    );
+    p.rect_filled(track, 2.0, LINE_STRONG);
+    let fill = prob.clamp(0.0, 1.0) * track.width();
+    if fill > 1.0 {
+        p.rect_filled(
+            Rect::from_min_size(track.min, vec2(fill, track.height())),
+            2.0,
+            accent,
+        );
+    }
 }

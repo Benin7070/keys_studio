@@ -20,10 +20,13 @@ impl RgbStudioApp {
                 .font(FontId::new(16.0, semibold()))
                 .color(TEXT),
         );
-        ui.label(
-            egui::RichText::new(effect_description(eff))
-                .size(11.5)
-                .color(MUTED),
+        ui.add(
+            egui::Label::new(
+                egui::RichText::new(effect_description(eff))
+                    .size(11.5)
+                    .color(MUTED),
+            )
+            .wrap(),
         );
 
         ui.horizontal(|ui| {
@@ -48,12 +51,15 @@ impl RgbStudioApp {
                 .corner_radius(RADIUS_CARD)
                 .inner_margin(egui::Margin::symmetric(10, 8))
                 .show(ui, |ui| {
-                    ui.label(
-                        egui::RichText::new(format!(
-                            "{reason}. Running in Screen Preview only."
-                        ))
-                        .size(11.5)
-                        .color(WARN_TEXT),
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(format!(
+                                "{reason}. Running in Screen Preview only."
+                            ))
+                            .size(11.5)
+                            .color(WARN_TEXT),
+                        )
+                        .wrap(),
                     );
                 });
         }
@@ -153,7 +159,8 @@ impl RgbStudioApp {
 
     fn draw_magic_color_section(&self, ui: &mut Ui) {
         let preview = self.snap.magic_preview_rgb;
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
             let (rect, _) = ui.allocate_exact_size(vec2(22.0, 18.0), Sense::hover());
             ui.painter().rect(
                 rect,
@@ -162,10 +169,13 @@ impl RgbStudioApp {
                 Stroke::new(1.0, LINE_STRONG),
                 StrokeKind::Inside,
             );
-            ui.label(
-                egui::RichText::new(magic_hint(self.config.active_effect))
-                    .size(11.5)
-                    .color(MUTED),
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(magic_hint(self.config.active_effect))
+                        .size(11.5)
+                        .color(MUTED),
+                )
+                .wrap(),
             );
         });
     }

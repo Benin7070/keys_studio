@@ -306,10 +306,10 @@ fn draw_rescan_icon_button(ui: &mut Ui, spin_rad: f32) -> bool {
         TEXT_2
     };
 
-    // Symmetrical 275 deg arc centered at `c`, rotated smoothly by `spin_rad`
-    let start_a = spin_rad - TAU * 0.14;
-    let end_a = start_a + TAU * 0.76;
-    let segments = 20usize;
+    // Symmetrical ~280 deg clockwise arc centered at `c` ending at upper-right, rotated smoothly by `spin_rad`
+    let start_a = spin_rad + TAU * 0.10;
+    let end_a = spin_rad + TAU * 0.88;
+    let segments = 24usize;
     let arc_pts: Vec<_> = (0..=segments)
         .map(|i| {
             let a = start_a + (i as f32 / segments as f32) * (end_a - start_a);
@@ -318,16 +318,18 @@ fn draw_rescan_icon_button(ui: &mut Ui, spin_rad: f32) -> bool {
         .collect();
     p.add(egui::Shape::line(arc_pts, Stroke::new(1.6, icon_col)));
 
-    // Exact tangent arrowhead aligned cleanly to the arc end point
-    let tip = pos2(c.x + end_a.cos() * r, c.y + end_a.sin() * r);
-    let back_tan = vec2(end_a.sin(), -end_a.cos());
-    let radial = vec2(end_a.cos(), end_a.sin());
-    let wing_angle = 0.68f32; // ~39 deg
-    let wing_len = 3.8;
-    let wing_out = tip + (back_tan * wing_angle.cos() + radial * wing_angle.sin()) * wing_len;
-    let wing_in = tip + (back_tan * wing_angle.cos() - radial * wing_angle.sin()) * wing_len;
-    p.line_segment([tip, wing_out], Stroke::new(1.6, icon_col));
-    p.line_segment([tip, wing_in], Stroke::new(1.6, icon_col));
+    // Filled clockwise tangent arrowhead centered symmetrically across the arc end
+    let end_pt = pos2(c.x + end_a.cos() * r, c.y + end_a.sin() * r);
+    let fwd = vec2(-end_a.sin(), end_a.cos());
+    let rad = vec2(end_a.cos(), end_a.sin());
+    let tip = end_pt + fwd * 3.2;
+    let base_out = end_pt - fwd * 0.7 + rad * 2.4;
+    let base_in = end_pt - fwd * 0.7 - rad * 2.4;
+    p.add(egui::Shape::convex_polygon(
+        vec![tip, base_out, base_in],
+        icon_col,
+        Stroke::NONE,
+    ));
 
     resp.on_hover_text("Re-scan USB HID & internal platform keyboards")
         .clicked()

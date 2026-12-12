@@ -78,8 +78,9 @@ impl RgbStudioApp {
         widgets::card().show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
             for check in &self.status.capabilities.checks {
-                ui.horizontal(|ui| {
-                    let (r, _) = ui.allocate_exact_size(vec2(7.0, 7.0), Sense::hover());
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing = vec2(5.0, 2.0);
+                    let (r, _) = ui.allocate_exact_size(vec2(7.0, 14.0), Sense::hover());
                     ui.painter()
                         .circle_filled(r.center(), 3.2, if check.present { LIVE } else { MUTED });
                     ui.label(
@@ -87,10 +88,13 @@ impl RgbStudioApp {
                             .size(11.5)
                             .color(LABEL),
                     );
-                    ui.label(
-                        egui::RichText::new(&check.detail)
-                            .size(11.5)
-                            .color(if check.present { TEXT } else { MUTED }),
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(&check.detail)
+                                .size(11.5)
+                                .color(if check.present { TEXT } else { MUTED }),
+                        )
+                        .wrap(),
                     );
                 });
             }
@@ -99,28 +103,40 @@ impl RgbStudioApp {
         widgets::section_label(ui, "Tags");
         widgets::card().show(ui, |ui| {
             let tags = self.status.capabilities.tags.tag_names();
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
-                if tags.is_empty() {
-                    widgets::badge(
-                        ui,
-                        None,
-                        "SCREEN_PREVIEW_ONLY",
-                        PANEL,
-                        LINE_STRONG,
-                        MUTED,
-                    );
-                } else {
-                    for tag in tags {
-                        widgets::badge(ui, None, tag, PANEL, LINE_STRONG, INFO);
-                    }
-                }
-            });
+            egui::Frame::new()
+                .inner_margin(egui::Margin {
+                    left: 0,
+                    right: 8,
+                    top: 0,
+                    bottom: 0,
+                })
+                .show(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+                        if tags.is_empty() {
+                            widgets::badge(
+                                ui,
+                                None,
+                                "SCREEN_PREVIEW_ONLY",
+                                PANEL,
+                                LINE_STRONG,
+                                MUTED,
+                            );
+                        } else {
+                            for tag in tags {
+                                widgets::badge(ui, None, tag, PANEL, LINE_STRONG, INFO);
+                            }
+                        }
+                    });
+                });
             ui.add_space(4.0);
-            ui.label(
-                egui::RichText::new(&self.status.capabilities.summary)
-                    .size(11.5)
-                    .color(MUTED),
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(&self.status.capabilities.summary)
+                        .size(11.5)
+                        .color(MUTED),
+                )
+                .wrap(),
             );
         });
 
@@ -137,10 +153,13 @@ impl RgbStudioApp {
                 ),
                 TEXT,
             );
-            ui.label(
-                egui::RichText::new(&self.snap.layout.detection_reason)
-                    .size(11.5)
-                    .color(WARN_TEXT),
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(&self.snap.layout.detection_reason)
+                        .size(11.5)
+                        .color(WARN_TEXT),
+                )
+                .wrap(),
             );
             if self.status.layout_selection != LayoutSelection::Auto {
                 ui.add_space(2.0);
@@ -162,12 +181,15 @@ impl RgbStudioApp {
 
 fn kv_row(ui: &mut Ui, key: &str, value: &str, value_col: egui::Color32) {
     ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing.x = 6.0;
+        ui.spacing_mut().item_spacing = vec2(6.0, 2.0);
         ui.label(egui::RichText::new(format!("{key}:")).size(11.5).color(LABEL));
-        ui.label(
-            egui::RichText::new(value)
-                .font(FontId::monospace(11.0))
-                .color(value_col),
+        ui.add(
+            egui::Label::new(
+                egui::RichText::new(value)
+                    .font(FontId::monospace(11.0))
+                    .color(value_col),
+            )
+            .wrap(),
         );
     });
 }

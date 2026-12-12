@@ -17,24 +17,16 @@ pub fn section_label(ui: &mut Ui, text: &str) {
     );
 }
 
-/// Label and value on one line, thin full-width track underneath.
-/// Drag or click to set; arrow keys step when focused.
-pub fn param_slider(
-    ui: &mut Ui,
-    label: &str,
+fn interact_slider(
+    ui: &Ui,
+    response: &mut Response,
+    track: Rect,
     value: &mut f32,
     range: RangeInclusive<f32>,
     step: f32,
-    format: impl Fn(f32) -> String,
-) -> Response {
+    label: &str,
+) {
     let (min, max) = (*range.start(), *range.end());
-    let width = ui.available_width().max(40.0);
-    let (rect, mut response) = ui.allocate_exact_size(vec2(width, 34.0), Sense::click_and_drag());
-    let track = Rect::from_min_size(
-        pos2(rect.left() + 6.0, rect.bottom() - 9.0),
-        vec2((width - 12.0).max(12.0), 4.0),
-    );
-
     let old = *value;
     if let Some(p) = response.interact_pointer_pos() {
         response.request_focus();
@@ -62,10 +54,45 @@ pub fn param_slider(
         response.mark_changed();
     }
     response.widget_info(|| egui::WidgetInfo::slider(ui.is_enabled(), *value as f64, label));
+}
 
+fn paint_slider_track(ui: &Ui, track: Rect, value: f32, range: RangeInclusive<f32>, focused: bool) {
+    let (min, max) = (*range.start(), *range.end());
     let span = (max - min).max(1e-6);
-    let t = ((*value - min) / span).clamp(0.0, 1.0);
+    let t = ((value - min) / span).clamp(0.0, 1.0);
     let knob = pos2(track.left() + t * track.width(), track.center().y);
+    let p = ui.painter();
+    p.rect_filled(track, 2.0, LINE_STRONG);
+    p.rect_filled(
+        Rect::from_min_max(track.min, pos2(knob.x, track.bottom())),
+        2.0,
+        TEXT,
+    );
+    p.circle_filled(knob, 5.5, TEXT);
+    p.circle_stroke(knob, 6.0, Stroke::new(1.5, PANEL));
+    if focused {
+        p.circle_stroke(knob, 8.5, Stroke::new(1.5, LIVE));
+    }
+}
+
+/// Label and value on one line, thin full-width track underneath.
+/// Drag or click to set; arrow keys step when focused.
+pub fn param_slider(
+    ui: &mut Ui,
+    label: &str,
+    value: &mut f32,
+    range: RangeInclusive<f32>,
+    step: f32,
+    format: impl Fn(f32) -> String,
+) -> Response {
+    let width = ui.available_width().max(40.0);
+    let (rect, mut response) = ui.allocate_exact_size(vec2(width, 34.0), Sense::click_and_drag());
+    let track = Rect::from_min_size(
+        pos2(rect.left() + 8.0, rect.bottom() - 9.0),
+        vec2((width - 16.0).max(12.0), 4.0),
+    );
+    interact_slider(ui, &mut response, track, value, range.clone(), step, label);
+
     let p = ui.painter();
     p.text(
         rect.left_top(),
@@ -81,17 +108,26 @@ pub fn param_slider(
         FontId::monospace(11.0),
         TEXT,
     );
-    p.rect_filled(track, 2.0, LINE_STRONG);
-    p.rect_filled(
-        Rect::from_min_max(track.min, pos2(knob.x, track.bottom())),
-        2.0,
-        TEXT,
+    paint_slider_track(ui, track, *value, range, response.has_focus());
+    response
+}
+
+/// Inline single-row slider track matching `param_slider` styling.
+pub fn compact_slider(
+    ui: &mut Ui,
+    label: &str,
+    value: &mut f32,
+    range: RangeInclusive<f32>,
+    step: f32,
+    width: f32,
+) -> Response {
+    let (rect, mut response) = ui.allocate_exact_size(vec2(width.max(40.0), 20.0), Sense::click_and_drag());
+    let track = Rect::from_min_size(
+        pos2(rect.left() + 7.0, rect.center().y - 2.0),
+        vec2((rect.width() - 14.0).max(12.0), 4.0),
     );
-    p.circle_filled(knob, 6.0, TEXT);
-    p.circle_stroke(knob, 6.5, Stroke::new(1.5, PANEL));
-    if response.has_focus() {
-        p.circle_stroke(knob, 9.0, Stroke::new(1.5, LIVE));
-    }
+    interact_slider(ui, &mut response, track, value, range.clone(), step, label);
+    paint_slider_track(ui, track, *value, range, response.has_focus());
     response
 }
 
@@ -130,20 +166,26 @@ pub fn segmented<T: PartialEq + Copy>(ui: &mut Ui, current: &mut T, items: &[(T,
         .corner_radius(RADIUS_CONTROL)
         .inner_margin(2)
         .show(ui, |ui| {
-            ui.spacing_mut().item_spacing.x = 2.0;
+            let spacing = 2.0;
             let n = items.len().max(1) as f32;
-            let w = ((ui.available_width() - 2.0 * (n - 1.0)) / n).max(24.0);
+            let avail = ui.available_width();
+            let w = (((avail - spacing * (n - 1.0)) / n).floor()).max(24.0);
+            let font_sz = if w < 78.0 { 10.5 } else { 11.5 };
+            ui.spacing_mut().interact_size.y = 22.0;
             ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = spacing;
+                ui.spacing_mut().button_padding = vec2(4.0, 2.0);
                 for &(value, label) in items {
                     let selected = *current == value;
                     let text = egui::RichText::new(label)
-                        .size(11.5)
+                        .size(font_sz)
                         .color(if selected { TEXT } else { MUTED });
                     let button = egui::Button::new(text)
                         .fill(if selected { SELECTED } else { Color32::TRANSPARENT })
                         .stroke(Stroke::NONE)
-                        .corner_radius(6);
-                    if ui.add_sized(vec2(w, 24.0), button).clicked() && !selected {
+                        .corner_radius(6)
+                        .wrap_mode(egui::TextWrapMode::Truncate);
+                    if ui.add_sized(vec2(w, 22.0), button).clicked() && !selected {
                         *current = value;
                         changed = true;
                     }
@@ -164,25 +206,34 @@ pub fn card() -> egui::Frame {
 
 /// Compact pill badge with optional leading status dot.
 pub fn badge(ui: &mut Ui, dot: Option<Color32>, text: &str, fill: Color32, line: Color32, fg: Color32) {
-    egui::Frame::new()
-        .fill(fill)
-        .stroke(Stroke::new(1.0, line))
-        .corner_radius(6)
-        .inner_margin(egui::Margin::symmetric(8, 3))
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 5.0;
-                if let Some(dot_col) = dot {
-                    let (r, _) = ui.allocate_exact_size(vec2(6.0, 6.0), Sense::hover());
-                    ui.painter().circle_filled(r.center(), 3.0, dot_col);
-                }
-                ui.label(
-                    egui::RichText::new(text)
-                        .font(FontId::new(11.0, semibold()))
-                        .color(fg),
-                );
-            });
-        });
+    let font_id = FontId::new(11.0, semibold());
+    let galley = egui::WidgetText::from(egui::RichText::new(text).font(font_id.clone()).color(fg))
+        .into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::FontSelection::FontId(font_id));
+
+    let pad_x = 8.0;
+    let pad_y = 3.0;
+    let dot_w = if dot.is_some() { 11.0 } else { 0.0 };
+    let w = (pad_x * 2.0 + dot_w + galley.size().x).ceil();
+    let h = (pad_y * 2.0 + galley.size().y.max(13.0)).ceil();
+
+    let (rect, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
+    if ui.is_rect_visible(rect) {
+        let p = ui.painter();
+        p.rect(
+            rect,
+            egui::CornerRadius::same(6),
+            fill,
+            Stroke::new(1.0, line),
+            StrokeKind::Inside,
+        );
+        let mut text_x = rect.left() + pad_x;
+        if let Some(dot_col) = dot {
+            p.circle_filled(pos2(rect.left() + pad_x + 3.0, rect.center().y), 3.0, dot_col);
+            text_x += dot_w;
+        }
+        let text_y = rect.center().y - galley.size().y * 0.5;
+        p.galley(pos2(text_x, text_y), galley, fg);
+    }
 }
 
 pub fn truncate_text(s: &str, max_chars: usize) -> String {

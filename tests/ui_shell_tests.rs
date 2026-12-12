@@ -2,6 +2,7 @@ use eframe::egui::{self, Rect, vec2};
 
 use keys_studio::app::shell::{Metrics, Regions, shell};
 use keys_studio::app::{RgbStudioApp, theme};
+use keys_studio::device::capabilities::{CapabilityCheckRow, CapabilityTags};
 use keys_studio::effects::ActiveEffect;
 
 #[test]
@@ -126,6 +127,136 @@ fn headless_egui_stage_rect_and_panel_padding_are_consistent() {
                     );
                 } else {
                     expected_rect = Some(actual);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn device_view_and_inspector_shapes_do_not_overflow_horizontally() {
+    for (w, h) in [(1240.0f32, 760.0f32), (1280.0, 680.0), (920.0, 600.0)] {
+        let ctx = egui::Context::default();
+        theme::install(&ctx, theme::Fonts::default());
+
+        let mut recorder = StageRecorder {
+            inner: RgbStudioApp::new(),
+            top_content: Rect::NOTHING,
+            rail_content: Rect::NOTHING,
+            inspector_content: Rect::NOTHING,
+            dock_content: Rect::NOTHING,
+            recorded_stage: Rect::NOTHING,
+        };
+        recorder.inner.status.capabilities.tags = CapabilityTags(0b1111_1111);
+        recorder.inner.status.capabilities.checks = vec![CapabilityCheckRow {
+            label: "Modifiable",
+            present: true,
+            detail: "HID Read/Write OK (60Hz EVision V2 / extended per-key vendor stream)"
+                .to_string(),
+        }];
+        recorder.inner.status.capabilities.summary =
+            "Per-key RGB streaming active at 60Hz with hardware brightness dimming and zone control."
+                .to_string();
+
+        let mut cases: Vec<(bool, ActiveEffect)> = vec![(true, ActiveEffect::ButterflyEqualizer)];
+        for &eff in &ActiveEffect::ALL {
+            cases.push((false, eff));
+        }
+
+        for (dev_open, eff) in cases {
+            recorder.inner.device_view_open = dev_open;
+            recorder.inner.config.active_effect = eff;
+
+            let raw = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(w, h))),
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(raw, |ui| {
+                shell(ui, &mut recorder);
+            });
+            out.textures_delta.clear();
+
+            let insp_left = recorder.inspector_content.left() - 0.5;
+            let insp_top = recorder.inspector_content.top() - 0.5;
+            let insp_right_limit = recorder.inspector_content.right() + 1.0;
+            let mut dock_card_rects: Vec<Rect> = Vec::new();
+            for cs in &out.shapes {
+                if matches!(cs.shape, egui::Shape::Mesh(_)) {
+                    continue;
+                }
+                let bounds = cs.shape.visual_bounding_rect();
+                if bounds.is_finite()
+                    && bounds.left() >= insp_left
+                    && bounds.top() >= insp_top
+                    && bounds.width() > 0.0
+                {
+                    assert!(
+                        bounds.right() <= insp_right_limit,
+                        "window {w}x{h} dev_open={dev_open} eff={eff:?}: inspector shape overflowed right boundary \
+                         ({} > {}): bounds={bounds:?}",
+                        bounds.right(),
+                        insp_right_limit
+                    );
+                }
+                if bounds.is_finite()
+                    && bounds.left() >= recorder.dock_content.left() - 0.5
+                    && bounds.right() <= recorder.dock_content.right() + 1.0
+                    && bounds.top() >= recorder.dock_content.top() - 0.5
+                {
+                    assert!(
+                        bounds.bottom() <= recorder.dock_content.bottom() + 1.0,
+                        "window {w}x{h} eff={eff:?}: dock shape overflowed bottom boundary \
+                         ({} > {}): bounds={bounds:?}",
+                        bounds.bottom(),
+                        recorder.dock_content.bottom()
+                    );
+                    if matches!(
+                        eff,
+                        ActiveEffect::ButterflyEqualizer
+                            | ActiveEffect::VoiceOrbBassOuter
+                            | ActiveEffect::BeatStrobe
+                    ) && bounds.width() >= 120.0
+                        && bounds.height() >= 80.0
+                    {
+                        dock_card_rects.push(bounds);
+                    }
+                }
+            }
+
+            if !dock_card_rects.is_empty() {
+                let first = dock_card_rects[0];
+                if eff.needs_audio() {
+                    let header_bottom = recorder.dock_content.top() + 32.0;
+                    let gap_below_header = first.top() - header_bottom;
+                    assert!(
+                        gap_below_header >= 6.0,
+                        "window {w}x{h} eff={eff:?}: dock card too close to audio header ({gap_below_header}px)"
+                    );
+                    for cs in &out.shapes {
+                        if matches!(cs.shape, egui::Shape::Mesh(_)) {
+                            continue;
+                        }
+                        let b = cs.shape.visual_bounding_rect();
+                        if b.is_finite()
+                            && b.left() >= recorder.dock_content.left() - 0.5
+                            && b.right() <= recorder.dock_content.right() + 1.0
+                            && b.top() >= recorder.dock_content.top() - 0.5
+                            && b.top() < header_bottom
+                        {
+                            assert!(
+                                b.bottom() <= header_bottom + 0.5,
+                                "window {w}x{h} eff={eff:?}: audio header widget bottom clipped/overflowed ({} > {header_bottom}): bounds={b:?}",
+                                b.bottom()
+                            );
+                        }
+                    }
+                }
+                for rect in &dock_card_rects[1..] {
+                    assert!(
+                        (rect.top() - first.top()).abs() <= 1.0
+                            && (rect.bottom() - first.bottom()).abs() <= 1.0,
+                        "window {w}x{h} eff={eff:?}: dock cards have mismatched heights: {first:?} vs {rect:?}"
+                    );
                 }
             }
         }
